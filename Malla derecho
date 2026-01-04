@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Malla Curricular Derecho - USMP</title>
+<style>
+  body {
+    font-family: "Segoe UI", system-ui, sans-serif;
+    background: #f4f8fc;
+    margin: 0;
+    padding: 20px;
+    color: #1f3b5c;
+  }
+
+  h1 {
+    text-align: center;
+    color: #1e4f91;
+    margin-bottom: 30px;
+  }
+
+  .malla {
+    display: grid;
+    grid-template-columns: repeat(10, minmax(220px, 1fr));
+    gap: 16px;
+    overflow-x: auto;
+  }
+
+  .ciclo {
+    background: #ffffff;
+    border-radius: 14px;
+    padding: 12px;
+    box-shadow: 0 4px 12px rgba(30, 79, 145, 0.08);
+  }
+
+  .ciclo h2 {
+    text-align: center;
+    font-size: 16px;
+    margin-bottom: 10px;
+    color: #2a6fb8;
+  }
+
+  .curso {
+    background: #e6f0fa;
+    border-radius: 10px;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    transition: all 0.2s ease;
+    position: relative;
+  }
+
+  .curso:hover {
+    transform: translateY(-2px);
+  }
+
+  .curso.aprobado {
+    background: #cfe8d9;
+    color: #1f5c3b;
+    text-decoration: line-through;
+  }
+
+  .curso.bloqueado {
+    background: #e3e9f0;
+    color: #7a8fa6;
+    cursor: not-allowed;
+  }
+
+  .curso.bloqueado::after {
+    content: "ⓘ";
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    font-size: 12px;
+  }
+
+  .curso.bloqueado:hover::before {
+    content: attr(data-tooltip);
+    position: absolute;
+    bottom: 110%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1e4f91;
+    color: white;
+    padding: 6px 8px;
+    border-radius: 8px;
+    font-size: 11px;
+    white-space: nowrap;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+  }
+</style>
+</head>
+<body>
+
+<h1>Malla Curricular – Derecho (USMP)</h1>
+
+<div class="malla" id="malla"></div>
+
+<script>
+const data = [
+  {
+    ciclo: "I",
+    cursos: [
+      { nombre: "HISTORIA DE LAS IDEAS POLÍTICAS (HASTA EL SIGLO XVIII)" },
+      { nombre: "HISTORIA COMPARADA" },
+      { nombre: "ESTRATEGIAS DE APRENDIZAJE" },
+      { nombre: "ECONOMÍA POLÍTICA" },
+      { nombre: "ÉTICA CIUDADANA Y PROFESIONAL" },
+      { nombre: "LENGUAJE I" },
+      { nombre: "INGLÉS I" },
+      { nombre: "ACTIVIDADES I" }
+    ]
+  },
+  {
+    ciclo: "II",
+    cursos: [
+      { nombre: "HISTORIA DE LAS IDEAS POLÍTICAS II (SIGLO XIX Y XX)", req: ["HISTORIA DE LAS IDEAS POLÍTICAS (HASTA EL SIGLO XVIII)"] },
+      { nombre: "HISTORIA GENERAL DEL DERECHO", req: ["HISTORIA COMPARADA"] },
+      { nombre: "CIENCIA POLÍTICA", req: ["ESTRATEGIAS DE APRENDIZAJE"] },
+      { nombre: "FUNDAMENTOS DE ECONOMÍA", req: ["ECONOMÍA POLÍTICA"] },
+      { nombre: "TEORÍA DEL DERECHO I", req: ["ÉTICA CIUDADANA Y PROFESIONAL"] },
+      { nombre: "LENGUAJE II", req: ["LENGUAJE I"] },
+      { nombre: "INGLÉS II", req: ["INGLÉS I"] },
+      { nombre: "ACTIVIDADES II", req: ["ACTIVIDADES I"] }
+    ]
+  },
+  {
+    ciclo: "III",
+    cursos: [
+      { nombre: "PRINCIPIOS Y PERSONAS", req: ["HISTORIA DE LAS IDEAS POLÍTICAS II (SIGLO XIX Y XX)"] },
+      { nombre: "ACTO JURÍDICO", req: ["HISTORIA GENERAL DEL DERECHO"] },
+      { nombre: "TEORÍA CONSTITUCIONAL", req: ["CIENCIA POLÍTICA"] },
+      { nombre: "METODOLOGÍA DE LA INVESTIGACIÓN", req: ["FUNDAMENTOS DE ECONOMÍA"] },
+      { nombre: "TEORÍA DEL DERECHO II", req: ["TEORÍA DEL DERECHO I"] },
+      { nombre: "INSTITUCIONES PROCESALES", req: ["LENGUAJE II"] },
+      { nombre: "ASIGNATURA ELECTIVA" }
+    ]
+  },
+  {
+    ciclo: "IV",
+    cursos: [
+      { nombre: "DERECHO LABORAL INDIVIDUAL", req: ["PRINCIPIOS Y PERSONAS"] },
+      { nombre: "DERECHOS REALES", req: ["ACTO JURÍDICO"] },
+      { nombre: "DERECHOS FUNDAMENTALES", req: ["TEORÍA CONSTITUCIONAL"] },
+      { nombre: "BASES DEL DERECHO PENAL", req: ["METODOLOGÍA DE LA INVESTIGACIÓN"] },
+      { nombre: "DERECHO INTERNACIONAL PÚBLICO", req: ["TEORÍA DEL DERECHO II"] },
+      { nombre: "PROCESOS CIVILES DE COGNICIÓN", req: ["INSTITUCIONES PROCESALES"] },
+      { nombre: "ASIGNATURA ELECTIVA" }
+    ]
+  }
+];
+
+const estado = JSON.parse(localStorage.getItem("mallaDerecho")) || {};
+
+function render() {
+  const cont = document.getElementById("malla");
+  cont.innerHTML = "";
+
+  data.forEach(c => {
+    const col = document.createElement("div");
+    col.className = "ciclo";
+    col.innerHTML = `<h2>Ciclo ${c.ciclo}</h2>`;
+
+    c.cursos.forEach(cur => {
+      const div = document.createElement("div");
+      div.className = "curso";
+      div.textContent = cur.nombre;
+
+      const aprob = estado[cur.nombre];
+      const reqs = cur.req || [];
+      const faltan = reqs.filter(r => !estado[r]);
+
+      if (aprob) {
+        div.classList.add("aprobado");
+      } else if (faltan.length) {
+        div.classList.add("bloqueado");
+        div.dataset.tooltip = "Falta aprobar: " + faltan.join(", ");
+      }
+
+      div.onclick = () => {
+        if (div.classList.contains("bloqueado")) return;
+        estado[cur.nombre] = !estado[cur.nombre];
+        localStorage.setItem("mallaDerecho", JSON.stringify(estado));
+        render();
+      };
+
+      col.appendChild(div);
+    });
+
+    cont.appendChild(col);
+  });
+}
+
+render();
+</script>
+
+</body>
+</html>
